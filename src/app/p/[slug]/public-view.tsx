@@ -1,17 +1,31 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { RoundViewData } from "@/components/round/types";
 import { StandingsTable } from "@/components/standings-table";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { Card } from "@/components/ui";
-import { formatDate, STATUS_LABEL } from "@/lib/format";
 import type { PublicData } from "@/lib/public-data";
 
 const POLL_MS = 10_000;
 
-function RoundBlock({ round, title }: { round: RoundViewData; title: string }) {
-  const names = (t: RoundViewData["resting"]) => t.map((p) => p.name).join(" · ");
+export function PlayerLinks({ players, slug }: { players: RoundViewData["resting"]; slug: string }) {
+  return (
+    <>
+      {players.map((p, i) => (
+        <span key={p.id}>
+          {i > 0 && " · "}
+          <Link href={`/p/${slug}/joueur/${p.id}`} className="underline decoration-1 underline-offset-4">
+            {p.name}
+          </Link>
+        </span>
+      ))}
+    </>
+  );
+}
+
+function RoundBlock({ round, title, slug }: { round: RoundViewData; title: string; slug: string }) {
+  const names = (t: RoundViewData["resting"]) => <PlayerLinks players={t} slug={slug} />;
   return (
     <Card className="flex flex-col gap-3">
       <h2 className="text-xl font-black">{title}</h2>
@@ -66,23 +80,14 @@ export function PublicView({ slug, initial }: { slug: string; initial: PublicDat
   }, [slug]);
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-4">
-      <header className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-black">{data.name}</h1>
-          <p className="text-muted">
-            {formatDate(data.date)} · {STATUS_LABEL[data.status]} · {data.teamSize} contre {data.teamSize}
-          </p>
-        </div>
-        <ThemeToggle />
-      </header>
+    <>
       {offline && (
         <p className="rounded-xl border-2 border-danger px-3 py-2 font-semibold text-danger">
           Connexion perdue, nouvel essai dans 10 s…
         </p>
       )}
       {data.current ? (
-        <RoundBlock round={data.current} title={`Round ${data.current.number} — en jeu`} />
+        <RoundBlock slug={slug} round={data.current} title={`Round ${data.current.number} — en jeu`} />
       ) : (
         data.status !== "finished" && (
           <Card>
@@ -91,7 +96,7 @@ export function PublicView({ slug, initial }: { slug: string; initial: PublicDat
         )
       )}
       {data.last && (!data.current || data.current.number !== data.last.number) && (
-        <RoundBlock round={data.last} title={`Round ${data.last.number} — résultats`} />
+        <RoundBlock slug={slug} round={data.last} title={`Round ${data.last.number} — résultats`} />
       )}
       <section className="flex flex-col gap-2">
         <h2 className="text-2xl font-black">Classement{data.status === "finished" ? " final" : ""}</h2>
@@ -100,11 +105,12 @@ export function PublicView({ slug, initial }: { slug: string; initial: PublicDat
           showRating={data.showRatings}
           rankingMode={data.rankingMode}
           minMatches={data.minMatches}
+          playerHref={(id) => `/p/${slug}/joueur/${id}`}
         />
       </section>
       <p className="text-center text-sm text-muted">
         Mise à jour automatique · {new Date(data.updatedAt).toLocaleTimeString("fr-FR")}
       </p>
-    </main>
+    </>
   );
 }

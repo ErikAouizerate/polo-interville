@@ -1,11 +1,14 @@
 import { eq } from "drizzle-orm";
 import type { RoundViewData } from "@/components/round/types";
 import { getDb } from "./db";
-import { loadSnapshot } from "./db/snapshot";
+import { loadSnapshot, type TournamentSnapshot } from "./db/snapshot";
 import { tournaments } from "./db/schema";
+import type { Settings } from "./engine/settings";
 import type { StandingRow } from "./engine/standings";
+import { playerTimeline, type PlayerTimeline } from "./engine/timeline";
+import type { Level } from "./engine/types";
 import { toRoundView } from "./round-view";
-import { buildView } from "./view";
+import { buildView, type TournamentView } from "./view";
 
 export interface PublicData {
   name: string;
@@ -32,13 +35,26 @@ function stripRatings(round: RoundViewData): RoundViewData {
   };
 }
 
-export async function getPublicData(slug: string): Promise<PublicData | null> {
+async function loadBySlug(slug: string): Promise<{ snapshot: TournamentSnapshot; view: TournamentView } | null> {
   const db = getDb();
   const [t] = await db.select({ id: tournaments.id }).from(tournaments).where(eq(tournaments.publicSlug, slug));
   if (!t) return null;
   const snapshot = await loadSnapshot(db, t.id);
-  if (!snapshot) return null;
-  const view = buildView(snapshot);
+  return snapshot ? { snapshot, view: buildView(snapshot) } : null;
+}
+
+export async function getPublicHeader(slug: string) {
+  const [t] = await getDb()
+    .select({ name: tournaments.name, date: tournaments.date, status: tournaments.status })
+    .from(tournaments)
+    .where(eq(tournaments.publicSlug, slug));
+  return t ?? null;
+}
+
+export async function getPublicData(slug: string): Promise<PublicData | null> {
+  const loaded = await loadBySlug(slug);
+  if (!loaded) return null;
+  const { snapshot, view } = loaded;
   const { settings, tournament } = snapshot;
   const show = settings.showRatingsPublic;
   const round = (r: typeof view.openRound) => {
@@ -59,5 +75,50 @@ export async function getPublicData(slug: string): Promise<PublicData | null> {
     last: round(view.lastFinished),
     standings: show ? view.standings : view.standings.map((r) => ({ ...r, rating: null })),
     updatedAt: new Date().toISOString(),
+  };
+}
+
+/** Every validated round, most recent first (ratings hidden: only names and scores). */
+export async function getPublicMatches(slug: string) {
+  const loaded = await loadBySlug(slug);
+  if (!loaded) return null;
+  const { snapshot, view } = loaded;
+  return {
+    rounds: snapshot.rounds
+      .filter((r) => r.status !== "proposed")
+      .reverse()
+      .map((r) => stripRatings(toRoundView(r, view.names))),
+  };
+}
+
+export interface PublicPlayer {
+  id: string;
+  name: string;
+  level: Level;
+  active: boolean;
+  standing: StandingRow;
+  timeline: PlayerTimeline;
+  levelScale: Settings["levelScale"];
+  rankingMode: Settings["rankingMode"];
+  names: Record<string, string>;
+}
+
+export async function getPublicPlayer(slug: string, playerId: string): Promise<PublicPlayer | null> {
+  const loaded = await loadBySlug(slug);
+  if (!loaded) return null;
+  const { snapshot, view } = loaded;
+  const player = snapshot.players.find((p) => p.id === playerId);
+  const standing = view.standings.find((r) => r.playerId === playerId);
+  if (!player || !standing) return null;
+  return {
+    id: player.id,
+    name: player.name,
+    level: player.level,
+    active: player.active,
+    standing,
+    timeline: playerTimeline(player.id, snapshot.players, snapshot.rounds, snapshot.settings),
+    levelScale: snapshot.settings.levelScale,
+    rankingMode: snapshot.settings.rankingMode,
+    names: Object.fromEntries(view.names),
   };
 }

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { StandingRow } from "@/lib/engine/standings";
 import { fmt } from "@/lib/format";
 
@@ -6,7 +7,9 @@ export function StandingsTable({
   showRating,
   rankingMode,
   minMatches,
+  playerHref,
 }: {
+  playerHref?: (playerId: string) => string;
   rows: StandingRow[];
   showRating: boolean;
   rankingMode: "perMatch" | "total";
@@ -42,7 +45,13 @@ export function StandingsTable({
                   {r.rank === null ? "–" : `${r.rank}${r.tied ? "=" : ""}`}
                 </td>
                 <td className="sticky left-8 max-w-[9rem] truncate bg-bg px-2 py-2 font-bold">
-                  {r.name}
+                  {playerHref ? (
+                    <Link href={playerHref(r.playerId)} className="underline decoration-2 underline-offset-4">
+                      {r.name}
+                    </Link>
+                  ) : (
+                    r.name
+                  )}
                   {!r.active && <span className="ml-1 text-xs font-normal">(retiré)</span>}
                 </td>
                 <td className={`${td} ${rankingMode === "total" ? "font-black" : ""}`}>{r.points}</td>

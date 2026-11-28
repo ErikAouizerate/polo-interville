@@ -18,6 +18,12 @@
   --team1-soft: #dbeafe;
   --team2: #c2410c;
   --team2-soft: #ffedd5;
+  --win: #1d4ed8;
+  --loss: #b91c1c;
+  --draw: #e4e4e7;
+  --line: #1d4ed8;
+  --grid: #e1e0d9;
+  --axis: #a1a1aa;
   color-scheme: light;
 }
 
@@ -36,6 +42,12 @@
     --team1-soft: #172554;
     --team2: #fb923c;
     --team2-soft: #431407;
+    --win: #3b82f6;
+    --loss: #ef4444;
+    --draw: #3f3f46;
+    --line: #60a5fa;
+    --grid: #2c2c2a;
+    --axis: #52525b;
     color-scheme: dark;
   }
 }
@@ -54,6 +66,12 @@
   --team1-soft: #172554;
   --team2: #fb923c;
   --team2-soft: #431407;
+  --win: #3b82f6;
+  --loss: #ef4444;
+  --draw: #3f3f46;
+  --line: #60a5fa;
+  --grid: #2c2c2a;
+  --axis: #52525b;
   color-scheme: dark;
 }
 
@@ -73,6 +91,12 @@
   --color-team1-soft: var(--team1-soft);
   --color-team2: var(--team2);
   --color-team2-soft: var(--team2-soft);
+  --color-win: var(--win);
+  --color-loss: var(--loss);
+  --color-draw: var(--draw);
+  --color-line: var(--line);
+  --color-grid: var(--grid);
+  --color-axis: var(--axis);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

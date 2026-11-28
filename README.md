@@ -18,7 +18,7 @@ The UI is in French and built for the side of the pitch: big buttons (usable wit
 - Live scoring with big +/− buttons, « Terminer le match », fullscreen match timer (keeps the screen awake).
 - Individual standings (points or points per match) with tie-breaks, a minimum number of matches, and admin-only ratings.
 - History with score correction: ratings are **recomputed by replaying the history**.
-- Public view refreshing every 10 s. CSV exports (standings, matches).
+- Public view refreshing automatically: live round and standings, full match history, and a page per player (results round by round, every match with teammates and opponents, rating evolution chart with the matching letter level). CSV exports (standings, matches).
 
 ## Local development
 
@@ -152,7 +152,7 @@ src/lib/db/         Drizzle schema, client, snapshot loader
 src/lib/auth/       PIN hashing and signed session cookies
 src/app/actions/    server actions (each one checks the admin cookie)
 src/app/t/[id]/     admin screens: round, players, standings, history, settings, CSV export
-src/app/p/[slug]/   public read-only view (+ /api/public/[slug] for polling)
+src/app/p/[slug]/   public read-only views: live + standings, /matchs, /joueur/[id] (+ /api/public/[slug] for polling)
 scripts/            simulate.ts, seed.ts
 drizzle/            versioned SQL migrations
 ```
