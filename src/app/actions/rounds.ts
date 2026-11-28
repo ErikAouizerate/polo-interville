@@ -8,66 +8,17 @@ import { run, UserError, type ActionResult } from "@/lib/action-result";
 import { getDb } from "@/lib/db";
 import { matches, roundPlayers, rounds, tournaments } from "@/lib/db/schema";
 import { loadSnapshot } from "@/lib/db/snapshot";
-import { generateRound } from "@/lib/engine/generate";
-import { randomSeed } from "@/lib/engine/rng";
+import { createProposal, type GenerateOutcome } from "@/lib/db/proposal";
 import { settingsSchema } from "@/lib/engine/settings";
 
 const uuid = z.uuid();
 const score = z.number().int().min(0).max(99);
 
-type GenerateOutcome =
-  | { generated: true; number: number; notice?: string }
-  | { generated: false; reason: string; suggestedTeamSize?: number };
-
 /** Generates the next round, replacing a pending proposal (regenerate = new seed). */
 export async function generateNextRound(tournamentId: string): Promise<ActionResult<GenerateOutcome>> {
   return run(async () => {
     await requireAdmin(uuid.parse(tournamentId));
-    const outcome = await getDb().transaction(async (tx) => {
-      const snap = await loadSnapshot(tx, tournamentId);
-      if (!snap) throw new UserError("Tournoi introuvable.");
-      if (snap.tournament.status === "finished") throw new UserError("Le tournoi est terminé.");
-      const proposed = snap.rounds.find((r) => r.status === "proposed");
-      if (proposed) await tx.delete(rounds).where(eq(rounds.id, proposed.id));
-
-      const seed = randomSeed();
-      const result = generateRound({ players: snap.players, rounds: snap.rounds, settings: snap.settings, seed });
-      if (!result.ok) return { generated: false as const, reason: result.reason, suggestedTeamSize: result.suggestedTeamSize };
-
-      const [round] = await tx
-        .insert(rounds)
-        .values({ tournamentId, number: result.number, seed, status: "proposed" })
-        .returning({ id: rounds.id });
-      const matchRows = await tx
-        .insert(matches)
-        .values(result.matches.map((m) => ({ roundId: round!.id, field: m.field })))
-        .returning({ id: matches.id, field: matches.field });
-      const matchId = new Map(matchRows.map((m) => [m.field, m.id]));
-      const rating = (pid: string) => result.ratings.get(pid) ?? 0;
-      await tx.insert(roundPlayers).values([
-        ...result.matches.flatMap((m) =>
-          ([1, 2] as const).flatMap((team) =>
-            (team === 1 ? m.team1 : m.team2).map((playerId) => ({
-              roundId: round!.id,
-              tournamentId,
-              playerId,
-              matchId: matchId.get(m.field)!,
-              team,
-              ratingAtGeneration: rating(playerId),
-            })),
-          ),
-        ),
-        ...result.resting.map((playerId) => ({
-          roundId: round!.id,
-          tournamentId,
-          playerId,
-          matchId: null,
-          team: null,
-          ratingAtGeneration: rating(playerId),
-        })),
-      ]);
-      return { generated: true as const, number: result.number, notice: result.notice };
-    });
+    const outcome = await getDb().transaction((tx) => createProposal(tx, tournamentId));
     refresh();
     return outcome;
   });
@@ -195,7 +146,7 @@ export async function finishMatch(
   matchId: string,
   s1: number,
   s2: number,
-): Promise<ActionResult<{ roundFinished: boolean }>> {
+): Promise<ActionResult<{ roundFinished: boolean; nextProposed: boolean }>> {
   return run(async () => {
     await requireAdmin(uuid.parse(tournamentId));
     const { match, round } = await getMatch(tournamentId, matchId);
@@ -214,8 +165,19 @@ export async function finishMatch(
       if (done) await tx.update(rounds).set({ status: "finished" }).where(eq(rounds.id, round.id));
       return done;
     });
+    // Prepare the next round right away (still to be validated). Best effort:
+    // a failure (e.g. not enough players) just leaves the « Générer » button.
+    let nextProposed = false;
+    if (roundFinished) {
+      try {
+        const next = await getDb().transaction((tx) => createProposal(tx, tournamentId));
+        nextProposed = next.generated;
+      } catch (err) {
+        console.warn("auto-generation skipped", err);
+      }
+    }
     refresh();
-    return { roundFinished };
+    return { roundFinished, nextProposed };
   });
 }
 
@@ -226,11 +188,15 @@ export async function reopenMatch(tournamentId: string, matchId: string): Promis
     const { match, round } = await getMatch(tournamentId, matchId);
     if (match.status !== "finished") throw new UserError("Ce match n'est pas terminé.");
     const db = getDb();
-    const later = await db.select({ number: rounds.number }).from(rounds).where(eq(rounds.tournamentId, tournamentId));
-    if (later.some((r) => r.number > round.number)) {
-      throw new UserError("Un round suivant existe déjà : corrige le score depuis l'historique.");
+    const later = (
+      await db.select({ id: rounds.id, number: rounds.number, status: rounds.status }).from(rounds).where(eq(rounds.tournamentId, tournamentId))
+    ).filter((r) => r.number > round.number);
+    if (later.some((r) => r.status !== "proposed")) {
+      throw new UserError("Un round suivant est déjà lancé : corrige le score depuis l'historique.");
     }
     await db.transaction(async (tx) => {
+      // The next round was only a proposal (auto-generated): drop it.
+      for (const r of later) await tx.delete(rounds).where(eq(rounds.id, r.id));
       await tx.update(matches).set({ status: "pending" }).where(eq(matches.id, matchId));
       if (round.status === "finished") await tx.update(rounds).set({ status: "playing" }).where(eq(rounds.id, round.id));
     });

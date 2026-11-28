@@ -12,7 +12,12 @@ export default async function SettingsPage({ params }: PageProps<"/t/[id]/parame
   if (!admin) return <PinGate tournamentId={id} publicHref={`/p/${tournament.publicSlug}`} />;
   return (
     <>
-      <TournamentAdmin id={id} status={tournament.status} publicPath={`/p/${tournament.publicSlug}`} />
+      <TournamentAdmin
+        id={id}
+        status={tournament.status}
+        publicPath={`/p/${tournament.publicSlug}`}
+        roundsCount={snapshot.rounds.length}
+      />
       <SettingsForm
         id={id}
         locked={tournament.status === "finished"}

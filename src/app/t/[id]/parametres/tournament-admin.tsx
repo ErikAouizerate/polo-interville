@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, useTransition } from "react";
-import { changePin, logout, setTournamentStatus } from "@/app/actions/tournament";
+import { changePin, logout, resetTournament, setTournamentStatus } from "@/app/actions/tournament";
 import { useConfirm } from "@/components/confirm";
 import { useToast } from "@/components/toast";
 import { Button, Card, inputClass } from "@/components/ui";
@@ -10,7 +10,9 @@ export function TournamentAdmin({
   id,
   status,
   publicPath,
+  roundsCount,
 }: {
+  roundsCount: number;
   id: string;
   status: "draft" | "running" | "finished";
   publicPath: string;
@@ -85,6 +87,33 @@ export function TournamentAdmin({
           Rouvrir le tournoi
         </Button>
       )}
+      <Button
+        variant="danger"
+        disabled={pending || roundsCount === 0}
+        onClick={async () => {
+          const ok = await confirm({
+            title: "Réinitialiser le tournoi ?",
+            body: (
+              <>
+                Les {roundsCount} round{roundsCount > 1 ? "s" : ""}, tous les matchs et les scores seront{" "}
+                <strong>définitivement supprimés</strong>. Les joueurs, leur niveau initial et les réglages sont
+                conservés ; les notes repartent des niveaux. Cette action ne peut pas être annulée.
+              </>
+            ),
+            confirmLabel: "Tout effacer",
+            danger: true,
+          });
+          if (!ok) return;
+          start(async () => {
+            const res = await resetTournament(id);
+            toast(res.ok ? `Tournoi réinitialisé (${res.data.deletedRounds} rounds supprimés)` : res.error, {
+              tone: res.ok ? "info" : "error",
+            });
+          });
+        }}
+      >
+        Réinitialiser le tournoi
+      </Button>
       <form
         className="flex gap-2"
         onSubmit={(e) => {

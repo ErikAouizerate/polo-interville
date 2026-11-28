@@ -9,7 +9,7 @@ import { endAdminSession, requireAdmin, startAdminSession } from "@/lib/auth/adm
 import { hashSecret, verifySecret } from "@/lib/auth/pin";
 import { run, UserError, type ActionResult } from "@/lib/action-result";
 import { getDb } from "@/lib/db";
-import { tournaments } from "@/lib/db/schema";
+import { players, rounds, tournaments } from "@/lib/db/schema";
 import { settingsSchema } from "@/lib/engine/settings";
 
 const pinSchema = z.string().regex(/^\d{4,8}$/, "Le PIN doit contenir 4 à 8 chiffres.");
@@ -118,5 +118,24 @@ export async function changePin(tournamentId: string, pin: string): Promise<Acti
     const pinHash = await hashSecret(pinSchema.parse(pin));
     await getDb().update(tournaments).set({ pinHash }).where(eq(tournaments.id, tournamentId));
     return undefined;
+  });
+}
+
+/**
+ * Clears every round, match and score. Players, their initial level, their
+ * active/withdrawn state and the settings are kept; ratings restart from the
+ * levels since they are replayed from (now empty) history. Irreversible.
+ */
+export async function resetTournament(tournamentId: string): Promise<ActionResult<{ deletedRounds: number }>> {
+  return run(async () => {
+    await requireAdmin(z.uuid().parse(tournamentId));
+    const deletedRounds = await getDb().transaction(async (tx) => {
+      const deleted = await tx.delete(rounds).where(eq(rounds.tournamentId, tournamentId)).returning({ id: rounds.id });
+      await tx.update(players).set({ joinedAfterRound: 0 }).where(eq(players.tournamentId, tournamentId));
+      await tx.update(tournaments).set({ status: "draft" }).where(eq(tournaments.id, tournamentId));
+      return deleted.length;
+    });
+    refresh();
+    return { deletedRounds };
   });
 }

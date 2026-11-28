@@ -21,6 +21,8 @@ export interface PublicData {
   showRatings: boolean;
   /** Round being played (validated). Proposals are never public. */
   current: RoundViewData | null;
+  /** Next round already generated but not yet validated (may still change). */
+  next: RoundViewData | null;
   last: RoundViewData | null;
   standings: StandingRow[];
   updatedAt: string;
@@ -72,6 +74,7 @@ export async function getPublicData(slug: string): Promise<PublicData | null> {
     minMatches: settings.minMatchesForFinal,
     showRatings: show,
     current: view.openRound?.status === "playing" ? round(view.openRound) : null,
+    next: view.openRound?.status === "proposed" ? stripRatings(toRoundView(view.openRound, view.names)) : null,
     last: round(view.lastFinished),
     standings: show ? view.standings : view.standings.map((r) => ({ ...r, rating: null })),
     updatedAt: new Date().toISOString(),

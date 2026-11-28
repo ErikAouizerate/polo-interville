@@ -116,7 +116,11 @@ export function RoundScreen(props: Props) {
               tournamentId={tournamentId}
               match={m}
               drawsAllowed={settings.drawsAllowed}
-              onRoundFinished={() => toast(`Round ${round.number} terminé !`)}
+              roundFinishedMessage={(nextProposed) =>
+                nextProposed
+                  ? `Round ${round.number} terminé ! Round ${round.number + 1} proposé, à valider.`
+                  : `Round ${round.number} terminé !`
+              }
             />
           ))}
           {round.resting.length > 0 && (

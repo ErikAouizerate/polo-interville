@@ -41,12 +41,13 @@ export function MatchScoring({
   tournamentId,
   match,
   drawsAllowed,
-  onRoundFinished,
+  roundFinishedMessage,
 }: {
   tournamentId: string;
   match: MatchView;
   drawsAllowed: boolean;
-  onRoundFinished: () => void;
+  /** Message shown (with « Annuler ») when this match ends the round. */
+  roundFinishedMessage: (nextProposed: boolean) => string;
 }) {
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
@@ -135,8 +136,11 @@ export function MatchScoring({
           start(async () => {
             const res = await finishMatch(tournamentId, match.id, s1, s2);
             if (!res.ok) return toast(res.error, { tone: "error" });
-            toast(`Terrain ${match.field} : ${s1} – ${s2}`, { undo: () => reopenMatch(tournamentId, match.id) });
-            if (res.data.roundFinished) onRoundFinished();
+            // One toast only, so the undo stays available even when the round ends.
+            const message = res.data.roundFinished
+              ? roundFinishedMessage(res.data.nextProposed)
+              : `Terrain ${match.field} : ${s1} – ${s2}`;
+            toast(message, { undo: () => reopenMatch(tournamentId, match.id) });
           });
         }}
       >

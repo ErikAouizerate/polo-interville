@@ -14,7 +14,8 @@ The UI is in French and built for the side of the pitch: big buttons (usable wit
 - Tournaments with an admin PIN (hashed with scrypt, signed httpOnly session cookie) and a read-only public link.
 - Players: quick add, paste a « Nom Niveau » list, letter levels (A+ … C-), withdraw or reactivate, change the level (ratings are recomputed).
 - Adaptive round generation: fair playing time, no back-to-back rests when it can be avoided, balanced teams, mixed levels, fewer repeated teammates and opponents, balanced pitches.
-- Proposed round → regenerate, swap two players (tap then tap) with the strength gap updated live, validate.
+- When a round ends, the next one is generated automatically as a proposal (shown publicly as « à valider »). Proposed round → regenerate, swap two players (tap then tap) with the strength gap updated live, validate.
+- Tournament reset (settings): deletes all rounds and scores, keeps players, their initial level and the settings.
 - Live scoring with big +/− buttons, « Terminer le match », fullscreen match timer (keeps the screen awake).
 - Individual standings (points or points per match) with tie-breaks, a minimum number of matches, and admin-only ratings.
 - History with score correction: ratings are **recomputed by replaying the history**.

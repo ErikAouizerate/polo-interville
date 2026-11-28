@@ -24,24 +24,26 @@ export function PlayerLinks({ players, slug }: { players: RoundViewData["resting
   );
 }
 
-function RoundBlock({ round, title, slug }: { round: RoundViewData; title: string; slug: string }) {
+function RoundBlock({ round, title, slug, note }: { round: RoundViewData; title: string; slug: string; note?: string }) {
+  const upcoming = round.status === "proposed";
   const names = (t: RoundViewData["resting"]) => <PlayerLinks players={t} slug={slug} />;
   return (
     <Card className="flex flex-col gap-3">
       <h2 className="text-xl font-black">{title}</h2>
+      {note && <p className="text-sm text-muted">{note}</p>}
       {round.matches.map((m) => (
         <div key={m.id} className="flex flex-col gap-1 rounded-xl border-2 border-border bg-bg p-3">
           <div className="flex items-center justify-between text-sm text-muted">
             <span>Terrain {m.field}</span>
-            <span>{m.finished ? "Terminé" : "En cours"}</span>
+            <span>{upcoming ? "À venir" : m.finished ? "Terminé" : "En cours"}</span>
           </div>
           <div className="flex items-center justify-between gap-3">
             <span className="text-lg font-bold text-team1">{names(m.team1)}</span>
-            <span className="font-mono text-3xl font-black tabular-nums">{m.score1}</span>
+            {!upcoming && <span className="font-mono text-3xl font-black tabular-nums">{m.score1}</span>}
           </div>
           <div className="flex items-center justify-between gap-3">
             <span className="text-lg font-bold text-team2">{names(m.team2)}</span>
-            <span className="font-mono text-3xl font-black tabular-nums">{m.score2}</span>
+            {!upcoming && <span className="font-mono text-3xl font-black tabular-nums">{m.score2}</span>}
           </div>
         </div>
       ))}
@@ -86,14 +88,19 @@ export function PublicView({ slug, initial }: { slug: string; initial: PublicDat
           Connexion perdue, nouvel essai dans 10 s…
         </p>
       )}
-      {data.current ? (
-        <RoundBlock slug={slug} round={data.current} title={`Round ${data.current.number} — en jeu`} />
-      ) : (
-        data.status !== "finished" && (
-          <Card>
-            <p className="text-lg font-semibold">Prochain round en préparation…</p>
-          </Card>
-        )
+      {data.current && <RoundBlock slug={slug} round={data.current} title={`Round ${data.current.number} — en jeu`} />}
+      {data.next && (
+        <RoundBlock
+          slug={slug}
+          round={data.next}
+          title={`Prochain round (${data.next.number}) — à valider`}
+          note="Proposition générée automatiquement : les équipes peuvent encore changer avant le coup d'envoi."
+        />
+      )}
+      {!data.current && !data.next && data.status !== "finished" && (
+        <Card>
+          <p className="text-lg font-semibold">Prochain round en préparation…</p>
+        </Card>
       )}
       {data.last && (!data.current || data.current.number !== data.last.number) && (
         <RoundBlock slug={slug} round={data.last} title={`Round ${data.last.number} — résultats`} />
