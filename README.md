@@ -133,7 +133,7 @@ cost = w_strength  × Σ_matches (F1 − F2)²
 | `K` | 1 | Speed of adaptation |
 | Goal-difference multiplier | off, cap 1.75 | Larger wins move ratings more |
 | Rating bounds | 0.5 – 9.5 | Prevent drift |
-| Weights strength / mix / teammates / opponents / pitches | 10 / 2 / 1.5 / 0.5 / 3 | Team-building priorities |
+| Weights strength / mix / teammates / opponents / pitches | 10 / 2 / 6 / 0.5 / 3 | Team-building priorities. Raising *teammates* spreads partnerships more evenly at the cost of slightly less balanced matches (demo roster, 15 rounds: 1.5 → worst repeated pair 5.1, mean gap 1.20; 6 → 4.5, 1.25; 12 → 4.2, 1.49) |
 
 ### Simulation
 

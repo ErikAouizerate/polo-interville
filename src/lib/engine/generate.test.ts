@@ -46,10 +46,15 @@ describe("generateRound", () => {
 
 describe("simulated tournaments", () => {
   it("demo roster, 15 rounds: fair play time, no double rest, balanced matches", () => {
-    const report = simulateTournament({ players: demo(), settings: settingsSchema.parse({}), rounds: 15, seed: 11 });
-    expect(report.playedSpread).toBeLessThanOrEqual(1);
-    expect(report.consecutiveRests).toBe(0);
-    expect(report.meanGap).toBeLessThan(1.5);
+    const reports = Array.from({ length: 10 }, (_, i) =>
+      simulateTournament({ players: demo(), settings: settingsSchema.parse({}), rounds: 15, seed: 11 + i }),
+    );
+    for (const report of reports) {
+      expect(report.playedSpread).toBeLessThanOrEqual(1);
+      expect(report.consecutiveRests).toBe(0);
+    }
+    const meanGap = reports.reduce((s, r) => s + r.meanGap, 0) / reports.length;
+    expect(meanGap).toBeLessThan(1.5);
   });
 
   for (const seed of [1, 2, 3]) {

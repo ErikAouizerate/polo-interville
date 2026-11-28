@@ -54,7 +54,7 @@ export const settingsSchema = z.object({
       opponents: z.number().min(0),
       fields: z.number().min(0),
     })
-    .default({ strength: 10, mix: 2, teammates: 1.5, opponents: 0.5, fields: 3 }),
+    .default({ strength: 10, mix: 2, teammates: 6, opponents: 0.5, fields: 3 }),
   showRatingsPublic: z.boolean().default(false),
 });
 
