@@ -1,13 +1,21 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { createTournament } from "@/app/actions/tournament";
 import { Button, ErrorText, Field, inputClass } from "@/components/ui";
 
 export function CreateForm({ today }: { today: string }) {
   const [state, action, pending] = useActionState(createTournament, null);
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        // Manual submit: a form `action` would reset every field when the server returns an error.
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+    >
       <Field label="Nom">
         <input name="name" required maxLength={80} className={inputClass} placeholder="Dimanche Intervilles" />
       </Field>

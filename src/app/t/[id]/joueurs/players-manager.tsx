@@ -56,28 +56,32 @@ export function PlayersManager({ id, players, locked }: { id: string; players: P
     toast(res.data.proposedPending ? `${label} — regénère le round proposé pour l'inclure` : label);
   };
 
-  const toggle = (p: PlayerItem) =>
-    start(async () => {
-      if (!p.active) {
+  const toggle = async (p: PlayerItem) => {
+    if (!p.active) {
+      return start(async () => {
         const res = await setPlayerActive(id, p.id, true);
         if (!res.ok) return toast(res.error, { tone: "error" });
         const prev = res.data.previousJoinedAfterRound;
-        return toast(`${p.name} réactivé`, { undo: () => setPlayerActive(id, p.id, false, prev) });
-      }
-      const ok = await confirm({
-        title: `Retirer ${p.name} ?`,
-        body: p.inPlay
-          ? "Ce joueur est dans un match en cours : le match n'est pas modifié, il ne sera simplement plus sélectionné ensuite."
-          : "Il ne sera plus sélectionné mais garde ses stats et reste au classement. Tu peux le réactiver.",
-        confirmLabel: "Retirer",
-        danger: true,
+        toast(`${p.name} réactivé`, { undo: () => setPlayerActive(id, p.id, false, prev) });
       });
-      if (!ok) return;
+    }
+    // Confirm outside the transition: state updates inside one are deferred until it ends.
+    const ok = await confirm({
+      title: `Retirer ${p.name} ?`,
+      body: p.inPlay
+        ? "Ce joueur est dans un match en cours : le match n'est pas modifié, il ne sera simplement plus sélectionné ensuite."
+        : "Il ne sera plus sélectionné mais garde ses stats et reste au classement. Tu peux le réactiver.",
+      confirmLabel: "Retirer",
+      danger: true,
+    });
+    if (!ok) return;
+    start(async () => {
       const res = await setPlayerActive(id, p.id, false);
       if (!res.ok) return toast(res.error, { tone: "error" });
       const prev = res.data.previousJoinedAfterRound;
       toast(`${p.name} retiré`, { undo: () => setPlayerActive(id, p.id, true, prev) });
     });
+  };
 
   const row = (p: PlayerItem) => (
     <li key={p.id} className={`flex items-center gap-2 py-2 ${p.active ? "" : "opacity-60"}`}>

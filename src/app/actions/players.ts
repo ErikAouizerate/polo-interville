@@ -40,6 +40,10 @@ export async function addPlayers(
     await requireAdmin(id.parse(tournamentId));
     const list = z.array(playerInput).min(1, "Aucun joueur à ajouter").max(100).parse(input);
     const db = getDb();
+    const existing = await db.select({ name: players.name }).from(players).where(eq(players.tournamentId, tournamentId));
+    const taken = new Set(existing.map((p) => p.name.toLowerCase()));
+    const clash = list.find((p) => taken.has(p.name.toLowerCase()));
+    if (clash) throw new UserError(`« ${clash.name} » existe déjà dans ce tournoi.`);
     const joinedAfterRound = await historyCount(db, tournamentId);
     const inserted = await db
       .insert(players)
