@@ -24,7 +24,7 @@ export interface TournamentSnapshot {
 }
 
 /** Loads a tournament and its whole history, mapped to engine types. */
-export async function loadSnapshot(db: Db, tournamentId: string): Promise<TournamentSnapshot | null> {
+export async function loadSnapshot(db: Pick<Db, "select">, tournamentId: string): Promise<TournamentSnapshot | null> {
   const [t] = await db.select().from(tournaments).where(eq(tournaments.id, tournamentId));
   if (!t) return null;
 
