@@ -17,6 +17,7 @@ export default async function SettingsPage({ params }: PageProps<"/t/[id]/parame
         status={tournament.status}
         publicPath={`/p/${tournament.publicSlug}`}
         roundsCount={snapshot.rounds.length}
+        name={tournament.name}
       />
       <SettingsForm
         id={id}

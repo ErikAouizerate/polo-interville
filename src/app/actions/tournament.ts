@@ -139,3 +139,19 @@ export async function resetTournament(tournamentId: string): Promise<ActionResul
     return { deletedRounds };
   });
 }
+
+/** Permanently deletes a tournament with its players, rounds and scores (FK cascades). */
+export async function deleteTournament(tournamentId: string, confirmName: string): Promise<ActionResult> {
+  const result = await run(async () => {
+    await requireAdmin(z.uuid().parse(tournamentId));
+    const db = getDb();
+    const [t] = await db.select({ name: tournaments.name }).from(tournaments).where(eq(tournaments.id, tournamentId));
+    if (!t) throw new UserError("Tournoi introuvable.");
+    if (confirmName.trim() !== t.name.trim()) throw new UserError("Le nom saisi ne correspond pas.");
+    await db.delete(tournaments).where(eq(tournaments.id, tournamentId));
+    await endAdminSession(tournamentId);
+    return undefined;
+  });
+  if (!result.ok) return result;
+  redirect("/");
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, useTransition } from "react";
-import { changePin, logout, resetTournament, setTournamentStatus } from "@/app/actions/tournament";
+import { changePin, deleteTournament, logout, resetTournament, setTournamentStatus } from "@/app/actions/tournament";
 import { useConfirm } from "@/components/confirm";
 import { useToast } from "@/components/toast";
 import { Button, Card, inputClass } from "@/components/ui";
@@ -11,8 +11,10 @@ export function TournamentAdmin({
   status,
   publicPath,
   roundsCount,
+  name,
 }: {
   roundsCount: number;
+  name: string;
   id: string;
   status: "draft" | "running" | "finished";
   publicPath: string;
@@ -21,6 +23,8 @@ export function TournamentAdmin({
   const { confirm, dialog } = useConfirm();
   const [pending, start] = useTransition();
   const [pin, setPin] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [typedName, setTypedName] = useState("");
 
   const origin = useSyncExternalStore(
     () => () => {},
@@ -137,6 +141,51 @@ export function TournamentAdmin({
           Changer
         </Button>
       </form>
+      {!deleting ? (
+        <Button variant="danger" disabled={pending} onClick={() => setDeleting(true)}>
+          Supprimer le tournoi
+        </Button>
+      ) : (
+        <div className="flex flex-col gap-3 rounded-xl border-2 border-danger p-3">
+          <p className="font-semibold text-danger">
+            Suppression définitive du tournoi, de ses joueurs, rounds et scores. Impossible à annuler.
+          </p>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm">
+              Tape <strong>{name}</strong> pour confirmer
+            </span>
+            <input
+              value={typedName}
+              onChange={(e) => setTypedName(e.target.value)}
+              autoComplete="off"
+              className={inputClass}
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setDeleting(false);
+                setTypedName("");
+              }}
+            >
+              Retour
+            </Button>
+            <Button
+              variant="danger"
+              disabled={pending || typedName.trim() !== name.trim()}
+              onClick={() =>
+                start(async () => {
+                  const res = await deleteTournament(id, typedName);
+                  if (!res.ok) toast(res.error, { tone: "error" });
+                })
+              }
+            >
+              Supprimer
+            </Button>
+          </div>
+        </div>
+      )}
       <Button variant="ghost" onClick={() => start(() => logout(id))}>
         Se déconnecter
       </Button>
