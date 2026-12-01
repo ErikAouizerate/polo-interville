@@ -45,16 +45,18 @@ describe("generateRound", () => {
 });
 
 describe("simulated tournaments", () => {
-  it("demo roster, 15 rounds: fair play time, no double rest, balanced matches", () => {
+  it("demo roster, 15 rounds: fair play time, no double rest, balanced matches, no team re-formed", () => {
     const reports = Array.from({ length: 10 }, (_, i) =>
       simulateTournament({ players: demo(), settings: settingsSchema.parse({}), rounds: 15, seed: 11 + i }),
     );
     for (const report of reports) {
       expect(report.playedSpread).toBeLessThanOrEqual(1);
       expect(report.consecutiveRests).toBe(0);
+      expect(report.maxTeamRepeat).toBeLessThanOrEqual(1);
     }
+    // Never re-forming a team costs some balance on a 10-player roster (≈ 1.4 without it).
     const meanGap = reports.reduce((s, r) => s + r.meanGap, 0) / reports.length;
-    expect(meanGap).toBeLessThan(1.5);
+    expect(meanGap).toBeLessThan(1.75);
   });
 
   for (const seed of [1, 2, 3]) {

@@ -30,7 +30,8 @@ describe("goalDiffMultiplier", () => {
 
 describe("replayRatings", () => {
   const players = ["a", "b", "c", "d"].map((id) => player(id, "B"));
-  const settings = settingsSchema.parse({ teamSize: 2 });
+  // Formula checks use K = 1 without the goal-difference multiplier.
+  const settings = settingsSchema.parse({ teamSize: 2, elo: { ...defaultSettings().elo, k: 1, goalDiff: false } });
 
   it("starts at base level", () => {
     const { current } = replayRatings(players, [], settings);

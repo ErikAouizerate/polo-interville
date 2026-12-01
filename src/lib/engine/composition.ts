@@ -1,6 +1,6 @@
 import { createRng, shuffle } from "./rng";
 import type { Settings } from "./settings";
-import { pairKey } from "./stats";
+import { pairKey, teamKey } from "./stats";
 import type { PlayerId, Ratings } from "./types";
 
 export interface ComposedMatch {
@@ -13,6 +13,7 @@ export interface CostBreakdown {
   strength: number;
   mix: number;
   teammates: number;
+  teamRepeat: number;
   opponents: number;
   fields: number;
   total: number;
@@ -24,6 +25,8 @@ export interface CompositionInput {
   teamSize: number;
   ratings: Ratings;
   teammates: ReadonlyMap<string, number>;
+  /** Times each exact team (teamKey) has already played together. */
+  teams: ReadonlyMap<string, number>;
   opponents: ReadonlyMap<string, number>;
   weights: Settings["weights"];
   seed: number;
@@ -62,6 +65,7 @@ export function layoutCost(teams: readonly (readonly PlayerId[])[], input: Compo
   let strength = 0;
   let mix = 0;
   let teammates = 0;
+  let teamRepeat = 0;
   let opponents = 0;
   const matchTotals: number[] = [];
 
@@ -75,6 +79,7 @@ export function layoutCost(teams: readonly (readonly PlayerId[])[], input: Compo
         const c = input.teammates.get(pairKey(team[i]!, team[j]!)) ?? 0;
         teammates += c * c;
       }
+    teamRepeat += 2 ** (input.teams.get(teamKey(team)) ?? 0) - 1;
   }
   for (let m = 0; m * 2 < teams.length; m++) {
     const f1 = strengths[2 * m]!;
@@ -91,9 +96,10 @@ export function layoutCost(teams: readonly (readonly PlayerId[])[], input: Compo
     weights.strength * strength +
     weights.mix * mix +
     weights.teammates * teammates +
+    weights.teamRepeat * teamRepeat +
     weights.opponents * opponents +
     weights.fields * fields;
-  return { strength, mix, teammates, opponents, fields, total };
+  return { strength, mix, teammates, teamRepeat, opponents, fields, total };
 }
 
 /** Index-based evaluator: precomputes ratings and pair matrices for speed. */
@@ -113,6 +119,16 @@ function makeEvaluator(input: CompositionInput) {
       tm[i * n + j] = c * c;
       op[i * n + j] = input.opponents.get(key) ?? 0;
     }
+  // Already-formed teams, keyed by sorted player indices. A team can only be one of
+  // these if all its pairs have been teammates, so the key is built only then.
+  const index = new Map(ids.map((id, i) => [id, i]));
+  const seenTeams = new Map<string, number>();
+  for (const [key, c] of input.teams) {
+    const members = key.split("|").map((id) => index.get(id));
+    if (members.length !== t || members.some((i) => i === undefined)) continue;
+    seenTeams.set((members as number[]).sort((a, b) => a - b).join(","), 2 ** c - 1);
+  }
+  const member = new Int32Array(t);
   const spreadAll = Math.max(...r) - Math.min(...r);
   const w = input.weights;
   const strengths = new Float64Array(teamsCount);
@@ -121,17 +137,27 @@ function makeEvaluator(input: CompositionInput) {
   return (slots: ArrayLike<number>): number => {
     let mix = 0;
     let mates = 0;
+    let repeat = 0;
     for (let k = 0; k < teamsCount; k++) {
       let sum = 0;
       let lo = Infinity;
       let hi = -Infinity;
+      let allPaired = seenTeams.size > 0;
       for (let a = k * t; a < (k + 1) * t; a++) {
         const pa = slots[a]!;
         const v = r[pa]!;
         sum += v;
         if (v < lo) lo = v;
         if (v > hi) hi = v;
-        for (let b = a + 1; b < (k + 1) * t; b++) mates += tm[pa * n + slots[b]!]!;
+        for (let b = a + 1; b < (k + 1) * t; b++) {
+          const c = tm[pa * n + slots[b]!]!;
+          mates += c;
+          if (c === 0) allPaired = false;
+        }
+      }
+      if (allPaired) {
+        for (let a = 0; a < t; a++) member[a] = slots[k * t + a]!;
+        repeat += seenTeams.get(member.sort().join(",")) ?? 0;
       }
       strengths[k] = sum;
       if (spreadAll > 0) mix += 1 - (hi - lo) / spreadAll;
@@ -152,7 +178,14 @@ function makeEvaluator(input: CompositionInput) {
     }
     const mean = totalSum / fields;
     const variance = Math.max(0, totalSq / fields - mean * mean);
-    return w.strength * strength + w.mix * mix + w.teammates * mates + w.opponents * opp + w.fields * variance;
+    return (
+      w.strength * strength +
+      w.mix * mix +
+      w.teammates * mates +
+      w.teamRepeat * repeat +
+      w.opponents * opp +
+      w.fields * variance
+    );
   };
 }
 

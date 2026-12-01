@@ -26,6 +26,7 @@ export default async function StandingsPage({ params }: PageProps<"/t/[id]/class
         showRating
         rankingMode={settings.rankingMode}
         minMatches={settings.minMatchesForFinal}
+        playerHref={(pid) => `/t/${id}/joueur/${pid}`}
       />
     </>
   );

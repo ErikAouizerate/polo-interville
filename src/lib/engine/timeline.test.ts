@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { replayRatings } from "./ratings";
 import { defaultSettings, settingsSchema } from "./settings";
 import { match, player, round } from "./test-utils";
-import { nearestLevel, playerTimeline } from "./timeline";
+import { nearestLevel, partnerStats, playerTimeline } from "./timeline";
 
 describe("playerTimeline", () => {
   const players = ["a", "b", "c", "d", "e"].map((id) => player(id, "B"));
-  const settings = settingsSchema.parse({ teamSize: 2 });
+  // Formula checks use K = 1 without the goal-difference multiplier.
+  const settings = settingsSchema.parse({ teamSize: 2, elo: { ...defaultSettings().elo, k: 1, goalDiff: false } });
   const rounds = [
     round(1, [match(["a", "b"], ["c", "d"], 5, 3)], ["e"]),
     round(2, [match(["e", "a"], ["b", "c"], 1, 4)], ["d"]),
@@ -29,6 +30,32 @@ describe("playerTimeline", () => {
     const { entries } = playerTimeline("e", players, rounds, settings);
     expect(entries.map((e) => e.outcome)).toEqual(["rest", "loss", "pending"]);
     expect(entries[0]!.delta).toBe(0);
+  });
+});
+
+describe("partnerStats", () => {
+  const players = ["a", "b", "c", "d", "e"].map((id) => player(id, "B"));
+  const settings = settingsSchema.parse({ teamSize: 2 });
+  const rounds = [
+    round(1, [match(["a", "b"], ["c", "d"], 5, 3)], ["e"]),
+    round(2, [match(["a", "c"], ["b", "d"], 1, 4)], ["e"]),
+    round(3, [match(["a", "b"], ["d", "e"], 2, 2)], ["c"]),
+    { ...round(4, [{ ...match(["a", "c"], ["b", "e"], 0, 9), finished: false }], ["d"]), status: "playing" as const },
+  ];
+  const { entries } = playerTimeline("a", players, rounds, settings);
+  const { teammates, opponents } = partnerStats(entries, settings.points);
+
+  it("ranks teammates by points per match, ignoring unfinished matches", () => {
+    expect(teammates.map((t) => [t.id, t.played, t.points])).toEqual([
+      ["b", 2, 4],
+      ["c", 1, 0],
+    ]);
+    expect(teammates[0]).toMatchObject({ wins: 1, draws: 1, losses: 0, goalDiff: 2, pointsPerMatch: 2 });
+  });
+
+  it("ranks opponents from the toughest (fewest points against them)", () => {
+    // b: 1 loss → 0 pts; d: W, L, D → 4/3; e: D → 1; c: W → 3
+    expect(opponents.map((o) => o.id)).toEqual(["b", "e", "d", "c"]);
   });
 });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { composeTeams, layoutCost, layoutCount, type CompositionInput } from "./composition";
 import { createRng, shuffle } from "./rng";
 import { defaultSettings } from "./settings";
-import { pairKey } from "./stats";
+import { pairKey, teamKey } from "./stats";
 
 function input(ratings: Record<string, number>, extra: Partial<CompositionInput> = {}): CompositionInput {
   const ids = Object.keys(ratings);
@@ -12,6 +12,7 @@ function input(ratings: Record<string, number>, extra: Partial<CompositionInput>
     teamSize: ids.length / 2,
     ratings: new Map(Object.entries(ratings)),
     teammates: new Map(),
+    teams: new Map(),
     opponents: new Map(),
     weights: defaultSettings().weights,
     seed: 7,
@@ -43,7 +44,7 @@ describe("composeTeams", () => {
   it("prefers mixing strong with weak when strength is tied", () => {
     const inp = input(
       { a: 8, b: 8, c: 2, d: 2 },
-      { weights: { strength: 0, mix: 1, teammates: 0, opponents: 0, fields: 0 } },
+      { weights: { strength: 0, mix: 1, teammates: 0, teamRepeat: 0, opponents: 0, fields: 0 } },
     );
     const { matches } = composeTeams(inp);
     expect(matches[0]!.team1.map((id) => inp.ratings.get(id)).sort()).toEqual([2, 8]);
@@ -59,6 +60,26 @@ describe("composeTeams", () => {
     expect(m.team1.includes("a")).not.toBe(m.team1.includes("b"));
   });
 
+  it("avoids re-forming a whole team more than its pairs alone would", () => {
+    // Each pair of a, b, c and of d, e, f has been together once (same cost for any
+    // 3v3 split), but only {a, b, c} played as a full team.
+    const pairs = ["a|b", "a|c", "b|c", "d|e", "d|f", "e|f"].map((k) => [k, 1] as const);
+    const ratings = { a: 5, b: 5, c: 5, d: 5, e: 5, f: 5 };
+    const base = { teammates: new Map(pairs) };
+    const withTeam = input(ratings, { ...base, teams: new Map([["a|b|c", 1]]) });
+    const sameTeam = (m: { team1: string[]; team2: string[] }) =>
+      [m.team1, m.team2].some((t) => [...t].sort().join("|") === "a|b|c");
+    expect(layoutCost([["a", "b", "c"], ["d", "e", "f"]], withTeam).teamRepeat).toBe(1);
+    expect(sameTeam(composeTeams(withTeam).matches[0]!)).toBe(false);
+  });
+
+  it("makes each extra repeat of a team cost twice as much", () => {
+    const ratings = { a: 5, b: 5, c: 5, d: 5, e: 5, f: 5 };
+    const cost = (c: number) =>
+      layoutCost([["a", "b", "c"], ["d", "e", "f"]], input(ratings, { teams: new Map([["a|b|c", c]]) })).teamRepeat;
+    expect([0, 1, 2, 3].map(cost)).toEqual([0, 1, 3, 7]);
+  });
+
   it("balances fields against each other", () => {
     const ratings = { a: 9, b: 9, c: 9, d: 9, e: 1, f: 1, g: 1, h: 1 };
     const inp = input(ratings, { fields: 2, teamSize: 2 });
@@ -71,7 +92,8 @@ describe("composeTeams", () => {
     const rng = createRng(3);
     const ratings = Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`p${i}`, 1 + Math.floor(rng() * 9)]));
     const teammates = new Map([[pairKey("p0", "p1"), 2], [pairKey("p2", "p5"), 1]]);
-    const inp = input(ratings, { fields: 2, teamSize: 2, teammates });
+    const teams = new Map([[teamKey(["p0", "p1"]), 2]]);
+    const inp = input(ratings, { fields: 2, teamSize: 2, teammates, teams });
     const res = composeTeams(inp);
     for (let i = 0; i < 2000; i++) {
       const p = shuffle(inp.playing, rng);

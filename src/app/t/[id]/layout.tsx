@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ShareButton } from "@/components/share-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { getSnapshot } from "@/lib/data";
 import { STATUS_LABEL } from "@/lib/format";
@@ -17,6 +18,7 @@ export default async function TournamentLayout({ children, params }: LayoutProps
           <h1 className="truncate text-lg font-black">{tournament.name}</h1>
           <p className="text-sm text-muted">{STATUS_LABEL[tournament.status]}</p>
         </div>
+        <ShareButton path={`/p/${tournament.publicSlug}`} title={tournament.name} />
         <ThemeToggle />
       </header>
       <main className="flex flex-1 flex-col gap-4 px-4 pt-4 pb-28">{children}</main>

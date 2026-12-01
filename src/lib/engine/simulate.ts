@@ -31,6 +31,8 @@ export interface SimulationReport {
   maxGap: number;
   /** Largest number of times any pair has been teammates. */
   maxTeammateRepeat: number;
+  /** Largest number of times any exact team has played together. */
+  maxTeamRepeat: number;
 }
 
 /**
@@ -81,5 +83,6 @@ export function simulateTournament(opts: SimulationOptions): SimulationReport {
     meanGap: gaps.reduce((s, g) => s + g, 0) / Math.max(1, gaps.length),
     maxGap: Math.max(0, ...gaps),
     maxTeammateRepeat: Math.max(0, ...allPairs),
+    maxTeamRepeat: Math.max(0, ...stats.teams.values()),
   };
 }

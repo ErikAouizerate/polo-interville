@@ -19,7 +19,7 @@ The UI is in French and built for the side of the pitch: big buttons (usable wit
 - Live scoring with big +/− buttons, « Terminer le match », fullscreen match timer (keeps the screen awake).
 - Individual standings (points or points per match) with tie-breaks, a minimum number of matches, and admin-only ratings.
 - History with score correction: ratings are **recomputed by replaying the history**.
-- Public view refreshing automatically: live round and standings, full match history, and a page per player (results round by round, every match with teammates and opponents, rating evolution chart with the matching letter level). CSV exports (standings, matches).
+- Public view refreshing automatically: live round and standings, full match history, and a page per player (results round by round, every match with teammates and opponents, best teammates and toughest opponents, rating evolution chart with the matching letter level), also reachable from the admin screens. CSV exports (standings, matches).
 
 ## Local development
 
@@ -92,7 +92,7 @@ All matches of a round use the ratings from **before** that round, so the order 
 
 **Default `s = 4 × teamSize`** (12 in 3v3). With that scale, a one-letter advantage for every player (ΔF = teamSize) gives an expected score of about 0.64, and a two-letter advantage everywhere (all A vs all B) about 0.76. Tying `s` to the team size keeps the meaning *per player* when you switch from 3v3 to 2v2 or 4v4.
 
-**Default `K = 1`**: a single upset moves a player by less than one letter step. The optional goal-difference multiplier is `m = min(1 + 0.25 × (|diff| − 1), cap)`, with a default cap of 1.75. Default bounds are `[-20, 20]`.
+**Default `K = 1.5`**: an even match moves each player by 0.75 (up to about 1.3 with a big goal difference), less than one letter step. The goal-difference multiplier (on by default) is `m = min(1 + 0.25 × (|diff| − 1), cap)`, with a default cap of 1.75. Default bounds are `[-20, 20]`.
 
 ### 2. Who plays this round
 
@@ -113,6 +113,7 @@ The layout with the lowest cost wins:
 cost = w_strength  × Σ_matches (F1 − F2)²
      + w_mix       × Σ_teams (1 − range(team) / range(all selected))
      + w_teammates × Σ_pairs (times already teammates)²
+     + w_team      × Σ_teams (2^(times this exact team already played) − 1)
      + w_opponents × Σ_pairs times already opponents
      + w_fields    × variance of match totals across pitches
 ```
@@ -131,10 +132,11 @@ cost = w_strength  × Σ_matches (F1 − F2)²
 | Min. matches to be ranked | 0 | Players below it are shown unranked (–) |
 | Level scale | C- = 1 … A+ = 9 | Starting ratings |
 | `s` | 4 × team size | Lower = results considered more predictable, bigger rating swings on upsets |
-| `K` | 1 | Speed of adaptation |
-| Goal-difference multiplier | off, cap 1.75 | Larger wins move ratings more |
+| `K` | 1.5 | Speed of adaptation |
+| Goal-difference multiplier | on, cap 1.75 | Larger wins move ratings more |
 | Rating bounds | −20 – 20 | Prevent drift |
 | Weights strength / mix / teammates / opponents / pitches | 10 / 2 / 6 / 0.5 / 3 | Team-building priorities. Raising *teammates* spreads partnerships more evenly at the cost of slightly less balanced matches (demo roster, 15 rounds: 1.5 → worst repeated pair 5.1, mean gap 1.20; 6 → 4.5, 1.25; 12 → 4.2, 1.49) |
+| Weight *team already formed* | 1000 | Penalises re-forming an exact team, doubling with each repeat. The default effectively forbids it (demo roster, 15 rounds, 20 runs: no team ever re-formed, mean gap 1.62 vs 1.36 without it) |
 
 ### Simulation
 

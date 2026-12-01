@@ -10,7 +10,13 @@ import { formatDate, STATUS_LABEL } from "@/lib/format";
 export default async function Home() {
   await connection();
   const list = await getDb()
-    .select({ id: tournaments.id, name: tournaments.name, date: tournaments.date, status: tournaments.status })
+    .select({
+      id: tournaments.id,
+      name: tournaments.name,
+      date: tournaments.date,
+      status: tournaments.status,
+      publicSlug: tournaments.publicSlug,
+    })
     .from(tournaments)
     .orderBy(desc(tournaments.date), desc(tournaments.createdAt));
 
@@ -26,18 +32,21 @@ export default async function Home() {
       <ul className="flex flex-col gap-3">
         {list.length === 0 && <li className="text-muted">Aucun tournoi pour l&apos;instant.</li>}
         {list.map((t) => (
-          <li key={t.id}>
+          <li key={t.id} className="flex items-stretch gap-2">
             <Link
-              href={`/t/${t.id}`}
-              className="flex items-center justify-between gap-3 rounded-2xl border-2 border-border bg-card p-4 active:scale-[0.99]"
+              href={`/p/${t.publicSlug}`}
+              className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-2xl border-2 border-border bg-card p-4 active:scale-[0.99]"
             >
-              <span>
-                <span className="block text-lg font-bold">{t.name}</span>
+              <span className="min-w-0">
+                <span className="block truncate text-lg font-bold">{t.name}</span>
                 <span className="text-muted">{formatDate(t.date)}</span>
               </span>
-              <span className="rounded-lg border-2 border-border px-2 py-1 text-sm font-semibold">
+              <span className="rounded-lg border-2 border-border px-2 py-1 text-sm font-semibold whitespace-nowrap">
                 {STATUS_LABEL[t.status]}
               </span>
+            </Link>
+            <Link href={`/t/${t.id}`} className={buttonClass("secondary", "md", "self-center")}>
+              Admin
             </Link>
           </li>
         ))}

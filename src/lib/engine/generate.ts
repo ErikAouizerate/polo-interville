@@ -42,6 +42,7 @@ export function generateRound({ players, rounds, settings, seed }: GenerateInput
     teamSize: settings.teamSize,
     ratings,
     teammates: stats.teammates,
+    teams: stats.teams,
     opponents: stats.opponents,
     weights: settings.weights,
     seed: seed ^ 0x5bd1e995,

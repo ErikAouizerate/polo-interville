@@ -15,12 +15,19 @@ export interface HistoryStats {
   players: Map<PlayerId, PlayerTimeStats>;
   teammates: Map<string, number>;
   opponents: Map<string, number>;
+  /** Times each exact team (see teamKey) has played together. */
+  teams: Map<string, number>;
   /** Number of rounds counted (non-proposed). */
   roundsCount: number;
 }
 
 export function pairKey(a: PlayerId, b: PlayerId): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+/** Order-independent key for a whole team. */
+export function teamKey(team: readonly PlayerId[]): string {
+  return [...team].sort().join("|");
 }
 
 function bump(map: Map<string, number>, key: string): void {
@@ -39,6 +46,7 @@ export function computeStats(
   const history = historyRounds(rounds);
   const teammates = new Map<string, number>();
   const opponents = new Map<string, number>();
+  const teams = new Map<string, number>();
   // playedAfter[i] = matches played by each player after history[i]
   const playedAfter: Map<PlayerId, number>[] = [];
   const running = new Map<PlayerId, number>();
@@ -54,6 +62,7 @@ export function computeStats(
         }
         for (let i = 0; i < team.length; i++)
           for (let j = i + 1; j < team.length; j++) bump(teammates, pairKey(team[i]!, team[j]!));
+        bump(teams, teamKey(team));
       }
       for (const a of m.team1) for (const b of m.team2) bump(opponents, pairKey(a, b));
     }
@@ -90,5 +99,5 @@ export function computeStats(
     });
   }
 
-  return { players: result, teammates, opponents, roundsCount: history.length };
+  return { players: result, teammates, opponents, teams, roundsCount: history.length };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { addPlayers, deletePlayer, setPlayerActive, updatePlayer } from "@/app/actions/players";
 import { useConfirm } from "@/components/confirm";
@@ -86,7 +87,9 @@ export function PlayersManager({ id, players, locked }: { id: string; players: P
   const row = (p: PlayerItem) => (
     <li key={p.id} className={`flex items-center gap-2 py-2 ${p.active ? "" : "opacity-60"}`}>
       <div className="min-w-0 flex-1">
-        <div className="truncate text-lg font-bold">{p.name}</div>
+        <Link href={`/t/${id}/joueur/${p.id}`} className="block truncate text-lg font-bold underline decoration-2 underline-offset-4">
+          {p.name}
+        </Link>
         <div className="text-sm text-muted">
           {p.played} match{p.played > 1 ? "s" : ""} · note {fmt(p.rating, 2)}
           {p.inPlay && " · en jeu"}

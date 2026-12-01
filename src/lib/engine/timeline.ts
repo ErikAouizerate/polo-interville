@@ -83,3 +83,49 @@ export function nearestLevel(rating: number, scale: Settings["levelScale"]): Lev
   }
   return best;
 }
+
+export interface PartnerStat {
+  id: PlayerId;
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  points: number;
+  pointsPerMatch: number;
+  goalDiff: number;
+}
+
+/**
+ * Per-teammate and per-opponent record over finished matches. Teammates come
+ * best first (most points per match together), opponents toughest first.
+ */
+export function partnerStats(
+  entries: readonly TimelineEntry[],
+  points: Settings["points"],
+): { teammates: PartnerStat[]; opponents: PartnerStat[] } {
+  const collect = (side: "teammates" | "opponents") => {
+    const map = new Map<PlayerId, PartnerStat>();
+    for (const e of entries) {
+      if (e.outcome !== "win" && e.outcome !== "draw" && e.outcome !== "loss") continue;
+      for (const id of e[side]) {
+        const s = map.get(id) ?? { id, played: 0, wins: 0, draws: 0, losses: 0, points: 0, pointsPerMatch: 0, goalDiff: 0 };
+        s.played++;
+        if (e.outcome === "win") s.wins++;
+        else if (e.outcome === "draw") s.draws++;
+        else s.losses++;
+        s.points += e.outcome === "win" ? points.win : e.outcome === "draw" ? points.draw : points.loss;
+        s.goalDiff += (e.goalsFor ?? 0) - (e.goalsAgainst ?? 0);
+        s.pointsPerMatch = s.points / s.played;
+        map.set(id, s);
+      }
+    }
+    return [...map.values()];
+  };
+  const teammates = collect("teammates").sort(
+    (a, b) => b.pointsPerMatch - a.pointsPerMatch || b.goalDiff - a.goalDiff || b.played - a.played,
+  );
+  const opponents = collect("opponents").sort(
+    (a, b) => a.pointsPerMatch - b.pointsPerMatch || a.goalDiff - b.goalDiff || b.played - a.played,
+  );
+  return { teammates, opponents };
+}

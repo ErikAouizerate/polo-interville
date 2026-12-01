@@ -13,6 +13,8 @@ const defaultLevelScale: Record<Level, number> = {
   "C-": 1,
 };
 
+const TEAM_REPEAT_WEIGHT = 1000;
+
 const levelScaleSchema = z.object(
   Object.fromEntries(LEVELS.map((l) => [l, z.number().min(0).max(100)])) as Record<
     Level,
@@ -45,16 +47,18 @@ export const settingsSchema = z.object({
       min: z.number(),
       max: z.number(),
     })
-    .default({ scale: null, k: 1, goalDiff: false, goalDiffCap: 1.75, min: -20, max: 20 }),
+    .default({ scale: null, k: 1.5, goalDiff: true, goalDiffCap: 1.75, min: -20, max: 20 }),
   weights: z
     .object({
       strength: z.number().min(0),
       mix: z.number().min(0),
       teammates: z.number().min(0),
+      /** Penalty for re-forming an exact team: weight × (2^times − 1). */
+      teamRepeat: z.number().min(0).default(TEAM_REPEAT_WEIGHT),
       opponents: z.number().min(0),
       fields: z.number().min(0),
     })
-    .default({ strength: 10, mix: 2, teammates: 6, opponents: 0.5, fields: 3 }),
+    .default({ strength: 10, mix: 2, teammates: 6, teamRepeat: TEAM_REPEAT_WEIGHT, opponents: 0.5, fields: 3 }),
   showRatingsPublic: z.boolean().default(false),
 });
 

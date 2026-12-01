@@ -1,5 +1,5 @@
 /**
- * pnpm simulate [--players 14] [--rounds 15] [--fields 1] [--team-size 3] [--seed 42] [--runs 20]
+ * pnpm simulate [--players 14] [--rounds 15] [--fields 1] [--team-size 3] [--seed 42] [--runs 20] [--team-repeat 10]
  * Without --players, uses the demo roster (Dimanche Intervilles).
  */
 import { parseArgs } from "node:util";
@@ -18,12 +18,15 @@ const { values } = parseArgs({
     "team-size": { type: "string", default: "3" },
     seed: { type: "string", default: "42" },
     runs: { type: "string", default: "20" },
+    "team-repeat": { type: "string" },
   },
 });
 
+const base = settingsSchema.parse({});
 const settings = settingsSchema.parse({
   fields: Number(values.fields),
   teamSize: Number(values["team-size"]),
+  weights: { ...base.weights, ...(values["team-repeat"] ? { teamRepeat: Number(values["team-repeat"]) } : {}) },
 });
 const rounds = Number(values.rounds);
 const runs = Number(values.runs);
@@ -71,4 +74,5 @@ console.log(`\nStatistiques sur ${runs} tournois simulés :`);
 console.log(`  Écart de matchs joués (max − min) : moyen ${fmt(avg(reports.map((r) => r.playedSpread)))}, pire ${Math.max(...reports.map((r) => r.playedSpread))}`);
 console.log(`  Repos consécutifs                 : total ${reports.reduce((s, r) => s + r.consecutiveRests, 0)}`);
 console.log(`  Écart de force |F1 − F2|          : moyen ${fmt(avg(reports.map((r) => r.meanGap)))}, pire ${fmt(Math.max(...reports.map((r) => r.maxGap)))}`);
-console.log(`  Max. fois mêmes coéquipiers       : moyen ${fmt(avg(reports.map((r) => r.maxTeammateRepeat)), 1)}\n`);
+console.log(`  Max. fois mêmes coéquipiers       : moyen ${fmt(avg(reports.map((r) => r.maxTeammateRepeat)), 1)}`);
+console.log(`  Max. fois même équipe complète    : moyen ${fmt(avg(reports.map((r) => r.maxTeamRepeat)), 1)}, pire ${Math.max(...reports.map((r) => r.maxTeamRepeat))}\n`);

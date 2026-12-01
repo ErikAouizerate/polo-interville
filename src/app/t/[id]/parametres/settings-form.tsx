@@ -195,6 +195,7 @@ export function SettingsForm({ id, initial, locked }: { id: string; initial: Val
               ["strength", "Écart de force entre adversaires"],
               ["mix", "Mixité de niveau dans chaque équipe"],
               ["teammates", "Coéquipiers déjà associés"],
+              ["teamRepeat", "Équipe complète déjà formée"],
               ["opponents", "Adversaires déjà rencontrés"],
               ["fields", "Équilibre entre terrains"],
             ] as const

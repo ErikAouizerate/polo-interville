@@ -5,7 +5,7 @@ import { loadSnapshot, type TournamentSnapshot } from "./db/snapshot";
 import { tournaments } from "./db/schema";
 import type { Settings } from "./engine/settings";
 import type { StandingRow } from "./engine/standings";
-import { playerTimeline, type PlayerTimeline } from "./engine/timeline";
+import { partnerStats, playerTimeline, type PartnerStat, type PlayerTimeline } from "./engine/timeline";
 import type { Level } from "./engine/types";
 import { toRoundView } from "./round-view";
 import { buildView, type TournamentView } from "./view";
@@ -94,32 +94,41 @@ export async function getPublicMatches(slug: string) {
   };
 }
 
-export interface PublicPlayer {
+export interface PlayerDetailData {
   id: string;
   name: string;
   level: Level;
   active: boolean;
   standing: StandingRow;
   timeline: PlayerTimeline;
+  partners: { teammates: PartnerStat[]; opponents: PartnerStat[] };
   levelScale: Settings["levelScale"];
   rankingMode: Settings["rankingMode"];
   names: Record<string, string>;
 }
 
-export async function getPublicPlayer(slug: string, playerId: string): Promise<PublicPlayer | null> {
+export async function getPublicPlayer(slug: string, playerId: string): Promise<PlayerDetailData | null> {
   const loaded = await loadBySlug(slug);
-  if (!loaded) return null;
-  const { snapshot, view } = loaded;
+  return loaded ? buildPlayerDetail(loaded.snapshot, loaded.view, playerId) : null;
+}
+
+export function buildPlayerDetail(
+  snapshot: TournamentSnapshot,
+  view: TournamentView,
+  playerId: string,
+): PlayerDetailData | null {
   const player = snapshot.players.find((p) => p.id === playerId);
   const standing = view.standings.find((r) => r.playerId === playerId);
   if (!player || !standing) return null;
+  const timeline = playerTimeline(player.id, snapshot.players, snapshot.rounds, snapshot.settings);
   return {
     id: player.id,
     name: player.name,
     level: player.level,
     active: player.active,
     standing,
-    timeline: playerTimeline(player.id, snapshot.players, snapshot.rounds, snapshot.settings),
+    timeline,
+    partners: partnerStats(timeline.entries, snapshot.settings.points),
     levelScale: snapshot.settings.levelScale,
     rankingMode: snapshot.settings.rankingMode,
     names: Object.fromEntries(view.names),
