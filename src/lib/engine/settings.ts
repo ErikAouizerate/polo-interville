@@ -45,7 +45,7 @@ export const settingsSchema = z.object({
       min: z.number(),
       max: z.number(),
     })
-    .default({ scale: null, k: 1, goalDiff: false, goalDiffCap: 1.75, min: 0.5, max: 9.5 }),
+    .default({ scale: null, k: 1, goalDiff: false, goalDiffCap: 1.75, min: -20, max: 20 }),
   weights: z
     .object({
       strength: z.number().min(0),

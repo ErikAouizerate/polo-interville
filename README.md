@@ -92,7 +92,7 @@ All matches of a round use the ratings from **before** that round, so the order 
 
 **Default `s = 4 × teamSize`** (12 in 3v3). With that scale, a one-letter advantage for every player (ΔF = teamSize) gives an expected score of about 0.64, and a two-letter advantage everywhere (all A vs all B) about 0.76. Tying `s` to the team size keeps the meaning *per player* when you switch from 3v3 to 2v2 or 4v4.
 
-**Default `K = 1`**: a single upset moves a player by less than one letter step. The optional goal-difference multiplier is `m = min(1 + 0.25 × (|diff| − 1), cap)`, with a default cap of 1.75. Default bounds are `[0.5, 9.5]`.
+**Default `K = 1`**: a single upset moves a player by less than one letter step. The optional goal-difference multiplier is `m = min(1 + 0.25 × (|diff| − 1), cap)`, with a default cap of 1.75. Default bounds are `[-20, 20]`.
 
 ### 2. Who plays this round
 
@@ -133,7 +133,7 @@ cost = w_strength  × Σ_matches (F1 − F2)²
 | `s` | 4 × team size | Lower = results considered more predictable, bigger rating swings on upsets |
 | `K` | 1 | Speed of adaptation |
 | Goal-difference multiplier | off, cap 1.75 | Larger wins move ratings more |
-| Rating bounds | 0.5 – 9.5 | Prevent drift |
+| Rating bounds | −20 – 20 | Prevent drift |
 | Weights strength / mix / teammates / opponents / pitches | 10 / 2 / 6 / 0.5 / 3 | Team-building priorities. Raising *teammates* spreads partnerships more evenly at the cost of slightly less balanced matches (demo roster, 15 rounds: 1.5 → worst repeated pair 5.1, mean gap 1.20; 6 → 4.5, 1.25; 12 → 4.2, 1.49) |
 
 ### Simulation
